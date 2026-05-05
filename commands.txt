@@ -1,0 +1,44 @@
+# ── 1. Start MLX model server on Mac ────────────────────────────────────────
+#    MUST use --host 0.0.0.0 so Docker bridge can reach it via host.docker.internal
+
+conda activate mlx
+
+mlx_lm.server \
+  --model Qwen/Qwen2.5-Coder-14B-Instruct \
+  --host 0.0.0.0 \
+  --port 8082
+
+# ── 2. Build & run the gateway container ────────────────────────────────────
+
+docker build -t llm-gateway .
+
+docker run -d \
+  --name llm-gateway \
+  -p 8000:8000 \
+  -e API_KEY="loremipsomgutenmorgengunayden" \
+  llm-gateway
+
+# ── 3. Find your Mac's LAN IP (run on Mac terminal) ─────────────────────────
+#    Share this IP + port 8000 with the team
+
+ipconfig getifaddr en0
+
+# ── 4. Team connects via VS Code extension settings ──────────────────────────
+#    Base URL:  http://<MAC-IP>:8000
+#    API Key:   loremipsomgutenmorgengunayden
+#    Endpoint:  /v1/chat/completions   (OpenAI-compatible)
+#               or /chat               (legacy)
+
+# ── 5. Test connectivity from a team member's machine ───────────────────────
+
+curl -s http://<MAC-IP>:8000/health
+
+curl -s http://<MAC-IP>:8000/v1/chat/completions \
+  -H "Authorization: Bearer loremipsomgutenmorgengunayden" \
+  -H "Content-Type: application/json" \
+  -d '{"messages":[{"role":"user","content":"Write a Python binary search"}],"stream":false}'
+
+# ── 6. Restart gateway after code changes ───────────────────────────────────
+
+docker stop llm-gateway && docker rm llm-gateway
+docker build -t llm-gateway . && docker run -d --name llm-gateway -p 8000:8000 llm-gateway

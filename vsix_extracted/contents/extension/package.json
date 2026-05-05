@@ -1,0 +1,130 @@
+{
+  "name": "qwen-coder-assistant",
+  "displayName": "Qwen Coder Assistant",
+  "description": "AI coding assistant powered by Qwen2.5-Coder running on your team's server",
+  "version": "1.1.0",
+  "publisher": "your-team",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "AI",
+    "Programming Languages",
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./src/extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "Qwen Coder Assistant",
+      "properties": {
+        "qwenCoder.serverUrl": {
+          "type": "string",
+          "default": "http://192.168.1.254:8000",
+          "description": "URL of the LLM gateway server"
+        },
+        "qwenCoder.apiKey": {
+          "type": "string",
+          "default": "loremipsomgutenmorgengunayden",
+          "description": "API key for the LLM gateway"
+        },
+        "qwenCoder.model": {
+          "type": "string",
+          "default": "Qwen/Qwen2.5-Coder-14B-Instruct",
+          "description": "Model name to use"
+        }
+      }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "qwen-coder",
+          "title": "Qwen Coder",
+          "icon": "media/sidebar-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "qwen-coder": [
+        {
+          "type": "webview",
+          "id": "qwenCoder.chatView",
+          "name": "Chat"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "qwenCoder.explainCode",
+        "title": "Qwen: Explain Selected Code"
+      },
+      {
+        "command": "qwenCoder.fixCode",
+        "title": "Qwen: Fix Selected Code"
+      },
+      {
+        "command": "qwenCoder.generateDocs",
+        "title": "Qwen: Generate Docs for Selection"
+      },
+      {
+        "command": "qwenCoder.refactorCode",
+        "title": "Qwen: Refactor Selected Code"
+      },
+      {
+        "command": "qwenCoder.clearChat",
+        "title": "Qwen: Clear Chat History"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "submenu": "qwenCoder.submenu",
+          "group": "qwenCoder",
+          "when": "editorHasSelection"
+        }
+      ],
+      "qwenCoder.submenu": [
+        {
+          "command": "qwenCoder.explainCode"
+        },
+        {
+          "command": "qwenCoder.fixCode"
+        },
+        {
+          "command": "qwenCoder.generateDocs"
+        },
+        {
+          "command": "qwenCoder.refactorCode"
+        }
+      ]
+    },
+    "submenus": [
+      {
+        "id": "qwenCoder.submenu",
+        "label": "Qwen Coder"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "qwenCoder.explainCode",
+        "key": "ctrl+shift+e",
+        "mac": "cmd+shift+e",
+        "when": "editorHasSelection"
+      },
+      {
+        "command": "qwenCoder.fixCode",
+        "key": "ctrl+shift+f",
+        "mac": "cmd+shift+f",
+        "when": "editorHasSelection"
+      }
+    ]
+  },
+  "scripts": {
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^2.32.0"
+  }
+}

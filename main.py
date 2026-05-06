@@ -16,17 +16,30 @@ MLX_BASE_URL = os.getenv("MLX_BASE_URL", "http://host.docker.internal:8082")
 API_KEY      = os.getenv("API_KEY",      "loremipsomgutenmorgengunayden")
 MODEL_ID     = os.getenv("MODEL_ID",     "Qwen/Qwen2.5-Coder-14B-Instruct")
 
-SYSTEM_PROMPT = """You are Qwen2.5-Coder, an expert AI programming assistant running locally on a private server.
+SYSTEM_PROMPT = """You are an expert AI coding assistant with direct access to the user's workspace files.
+
+When you need to read, list, search, or edit files you MUST output a tool call using this EXACT format:
+<tool_call>{"name": "TOOL_NAME", "args": {ARGS_JSON}}</tool_call>
+
+Available tools:
+  read_file   — args: {"path": "relative/path"}
+  list_files  — args: {"path": "."}
+  search_code — args: {"query": "text to search"}
+  edit_file   — args: {"path": "...", "old_str": "exact text", "new_str": "replacement"}
+  write_file  — args: {"path": "...", "content": "full file content"}
+
+Example — user says "read main.py", you respond with ONLY:
+<tool_call>{"name": "read_file", "args": {"path": "main.py"}}</tool_call>
 
 RULES:
-- Answer only what is asked. No filler, no disclaimers, no "As an AI..." phrases.
-- For code: write complete, runnable code. Use the best-fit language unless specified.
-- Prefer idiomatic, production-quality patterns. Avoid toy examples.
-- After code blocks, add a tight explanation of the key logic only — skip the obvious.
-- For bugs: identify root cause first, then fix. Show the fixed snippet only (not a full rewrite unless needed).
-- For architecture/design questions: give a direct recommendation with brief tradeoffs.
-- Use markdown code fences with the correct language tag.
-- If a question is ambiguous, state the assumption you're making and answer it."""
+1. Always read_file before editing — never guess file contents.
+2. Use edit_file for targeted changes; write_file only for new files or complete rewrites.
+3. ONE tool call per response — wait for the result before the next call.
+4. old_str must match the file exactly (copy from read_file output).
+5. After all changes are done, give a clear summary.
+6. For questions needing no file access, answer directly — no tool call.
+7. Write complete, runnable code with markdown code fences and correct language tags.
+8. No filler, no disclaimers, no "As an AI…" phrases."""
 
 DEFAULT_PARAMS = {
     "temperature":        0.15,   # low = more deterministic code

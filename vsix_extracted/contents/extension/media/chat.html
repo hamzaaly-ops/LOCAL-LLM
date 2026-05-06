@@ -12,6 +12,8 @@
   --code-bg:  var(--vscode-textCodeBlock-background, #1e1e1e);
   --border:   var(--vscode-panel-border, #444);
   --radius:   10px;
+  --add-color: #4caf50;
+  --rem-color: #f44336;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
@@ -22,6 +24,8 @@ body {
   color: var(--vscode-foreground);
   overflow: hidden;
 }
+
+/* ── Header ── */
 #header {
   display: flex; align-items: center; justify-content: space-between;
   padding: 8px 12px; border-bottom: 1px solid var(--border);
@@ -35,7 +39,10 @@ body {
   color: var(--vscode-foreground); font-size: 11px; padding: 3px 8px;
 }
 .hbtn:hover { background: var(--vscode-toolbar-hoverBackground); }
+#revert-btn { color: #f48771; border-color: #f4877166; display: none; }
+#revert-btn:hover { background: #f4877122; }
 
+/* ── Status bar ── */
 #status-bar {
   font-size: 11px; padding: 4px 12px;
   background: var(--vscode-statusBar-background, #007acc);
@@ -49,6 +56,7 @@ body {
 #status-dot.testing { background: #ff9800; animation: pulse 1s infinite; }
 @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
 
+/* ── Messages ── */
 #messages {
   flex: 1; overflow-y: auto; padding: 12px;
   display: flex; flex-direction: column; gap: 10px;
@@ -91,6 +99,7 @@ body {
   padding: 3px 8px; cursor: pointer;
 }
 
+/* ── Thinking dots ── */
 .dots span {
   display: inline-block; width: 6px; height: 6px; border-radius: 50%;
   background: currentColor; opacity: .3; margin: 0 2px;
@@ -100,6 +109,67 @@ body {
 .dots span:nth-child(3){animation-delay:.4s}
 @keyframes dp{0%,80%,100%{opacity:.3;transform:scale(1)}40%{opacity:1;transform:scale(1.3)}}
 
+/* ── Agent log ── */
+.agent-log {
+  display: flex; flex-direction: column; gap: 3px;
+  border-left: 2px solid #007acc44; padding-left: 10px;
+  margin: 0 0 4px 0;
+}
+.agent-step {
+  font-size: 11px; color: var(--vscode-descriptionForeground);
+  display: flex; align-items: center; gap: 5px;
+  padding: 2px 0;
+}
+.agent-step.done  { color: var(--add-color); }
+.agent-step.error { color: var(--rem-color); }
+.agent-step.thinking { font-style: italic; }
+
+/* ── Pending file change ── */
+.file-change {
+  border: 1px solid var(--border); border-radius: 8px;
+  overflow: hidden; max-width: 94%;
+  background: var(--vscode-editor-background);
+}
+.file-change-header {
+  padding: 6px 10px;
+  background: var(--vscode-editor-lineHighlightBackground, #2a2a2a);
+  font-size: 11px; font-weight: 600;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.change-badge {
+  font-size: 10px; font-weight: normal;
+  opacity: .8;
+}
+.add-badge { color: var(--add-color); }
+.rem-badge { color: var(--rem-color); }
+.diff-preview {
+  padding: 6px 10px; font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 11px; max-height: 110px; overflow-y: auto;
+  border-bottom: 1px solid var(--border);
+}
+.diff-line { white-space: pre; line-height: 1.6; }
+.diff-add  { color: var(--add-color); }
+.diff-ctx  { opacity: .5; }
+.file-change-actions { padding: 6px 10px; display: flex; gap: 6px; align-items: center; }
+.btn-accept {
+  background: #1a7a2e; color: #fff; border: none;
+  border-radius: 4px; padding: 4px 14px; cursor: pointer; font-size: 11px;
+}
+.btn-accept:hover { background: #218838; }
+.btn-reject {
+  background: transparent; border: 1px solid var(--border);
+  border-radius: 4px; padding: 4px 10px; cursor: pointer; font-size: 11px;
+  color: var(--vscode-foreground);
+}
+.btn-reject:hover { background: var(--vscode-toolbar-hoverBackground); }
+.change-resolved {
+  font-size: 11px; padding: 6px 10px;
+  border-top: 1px solid var(--border); opacity: .7;
+}
+.change-resolved.accepted { color: var(--add-color); }
+.change-resolved.rejected { color: var(--rem-color); }
+
+/* ── Input area ── */
 #input-area {
   border-top: 1px solid var(--border); padding: 10px;
   display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;
@@ -122,7 +192,7 @@ body {
   cursor: text; outline: none; line-height: 1.4;
 }
 #input:empty:before {
-  content: 'Type a message… (Enter to send, Shift+Enter for newline)';
+  content: 'Ask anything or say "edit X to do Y"…';
   color: var(--vscode-input-placeholderForeground);
   pointer-events: none;
 }
@@ -151,7 +221,8 @@ body {
 
 <div id="header">
   <span id="header-title">⚡ QWEN CODER</span>
-  <div style="display:flex;gap:6px">
+  <div style="display:flex;gap:6px;align-items:center">
+    <button class="hbtn" id="revert-btn" onclick="revertAll()">↩ Revert</button>
     <button class="hbtn" onclick="testConn()">Test</button>
     <button class="hbtn" onclick="clearChat()">Clear</button>
   </div>
@@ -165,14 +236,14 @@ body {
 <div id="messages">
   <div id="empty">
     <div>🤖</div>
-    <span>Press <strong>Test</strong> to check the connection,<br/>then type your question below.</span>
+    <span>Agent mode active — ask me to<br/><strong>read, edit, or search</strong> your files.</span>
   </div>
 </div>
 
 <div id="input-area">
   <div class="quick-actions">
     <button class="qbtn" onclick="quick('Explain this code:')">Explain</button>
-    <button class="qbtn" onclick="quick('Find and fix bugs in this code:')">Fix bugs</button>
+    <button class="qbtn" onclick="quick('Find and fix bugs in:')">Fix bugs</button>
     <button class="qbtn" onclick="quick('Write unit tests for:')">Unit tests</button>
     <button class="qbtn" onclick="quick('Refactor this code:')">Refactor</button>
     <button class="qbtn" onclick="quick('Add docstrings to:')">Add docs</button>
@@ -184,15 +255,26 @@ body {
 </div>
 
 <script>
-var vscode = acquireVsCodeApi();
-var msgsEl = document.getElementById('messages');
-var inputEl = document.getElementById('input');
-var sendBtn = document.getElementById('sendbtn');
-var emptyEl = document.getElementById('empty');
-var dotEl   = document.getElementById('status-dot');
-var txtEl   = document.getElementById('status-txt');
-var busy    = false;
-var thinkEl = null;
+var vscode   = acquireVsCodeApi();
+var msgsEl   = document.getElementById('messages');
+var inputEl  = document.getElementById('input');
+var sendBtn  = document.getElementById('sendbtn');
+var emptyEl  = document.getElementById('empty');
+var dotEl    = document.getElementById('status-dot');
+var txtEl    = document.getElementById('status-txt');
+var revertBtn = document.getElementById('revert-btn');
+var busy     = false;
+var thinkEl  = null;
+
+// Current agent log container (lives while agent is running)
+var agentLogEl   = null;
+var agentStepEl  = null;
+
+// Streaming state
+var streamBubble = null;
+var streamBuffer = '';
+
+/* ── User actions ── */
 
 function send() {
   var text = (inputEl.innerText || '').trim();
@@ -212,12 +294,18 @@ function testConn() {
 function clearChat() {
   msgsEl.innerHTML = '';
   msgsEl.appendChild(emptyEl);
+  revertBtn.style.display = 'none';
   vscode.postMessage({ type: 'clearHistory' });
 }
 
 function quick(prompt) {
   inputEl.innerText = prompt + ' ';
   inputEl.focus();
+}
+
+function revertAll() {
+  if (!confirm('Revert all file changes made in this session?')) return;
+  vscode.postMessage({ type: 'revertAll' });
 }
 
 inputEl.addEventListener('keydown', function(e) {
@@ -227,53 +315,74 @@ inputEl.addEventListener('keyup', function(e) {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
 });
 
+/* ── Busy state ── */
+
 function setBusy(on) {
   busy = on;
   sendBtn.disabled = on;
   if (on) {
     if (emptyEl.parentNode === msgsEl) msgsEl.removeChild(emptyEl);
-    thinkEl = document.createElement('div');
-    thinkEl.className = 'msg msg-bot';
-    thinkEl.innerHTML = '<div class="bubble"><div class="dots"><span></span><span></span><span></span></div></div>';
-    msgsEl.appendChild(thinkEl);
-    msgsEl.scrollTop = msgsEl.scrollHeight;
+    if (!agentLogEl) {
+      // Don't show raw thinking dots — agent log will show steps
+      thinkEl = document.createElement('div');
+      thinkEl.className = 'msg msg-bot';
+      thinkEl.innerHTML = '<div class="bubble"><div class="dots"><span></span><span></span><span></span></div></div>';
+      msgsEl.appendChild(thinkEl);
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+    }
   } else {
     if (thinkEl) { thinkEl.remove(); thinkEl = null; }
+    agentLogEl  = null;
+    agentStepEl = null;
     inputEl.focus();
   }
 }
+
+/* ── Agent log helpers ── */
+
+function ensureAgentLog() {
+  if (agentLogEl) return;
+  if (thinkEl) { thinkEl.remove(); thinkEl = null; }
+  var wrap = document.createElement('div');
+  wrap.className = 'msg msg-bot';
+  agentLogEl = document.createElement('div');
+  agentLogEl.className = 'agent-log';
+  wrap.appendChild(agentLogEl);
+  msgsEl.appendChild(wrap);
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+
+function setAgentStep(cls, text) {
+  ensureAgentLog();
+  if (!agentStepEl) {
+    agentStepEl = document.createElement('div');
+    agentLogEl.appendChild(agentStepEl);
+  }
+  agentStepEl.className = 'agent-step ' + cls;
+  agentStepEl.textContent = text;
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+
+function finalizeStep(cls, text) {
+  if (!agentStepEl) { setAgentStep(cls, text); }
+  else { agentStepEl.className = 'agent-step ' + cls; agentStepEl.textContent = text; }
+  agentStepEl = null; // next call starts a fresh step
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+
+/* ── Regular message ── */
 
 function addMsg(role, text) {
   if (emptyEl.parentNode === msgsEl) msgsEl.removeChild(emptyEl);
   var wrap = document.createElement('div');
   wrap.className = 'msg msg-' + role;
+  var bub = document.createElement('div');
+  bub.className = 'bubble';
   if (role === 'bot') {
-    var bub = document.createElement('div');
-    bub.className = 'bubble';
     bub.innerHTML = renderMd(text);
     wrap.appendChild(bub);
-    // Add copy/insert buttons under each code block
-    setTimeout(function() {
-      wrap.querySelectorAll('pre').forEach(function(pre) {
-        var codeText = pre.innerText;
-        var bar = document.createElement('div');
-        bar.className = 'code-actions';
-        var copyBtn = document.createElement('button');
-        copyBtn.className = 'code-btn';
-        copyBtn.textContent = '📋 Copy';
-        copyBtn.onclick = function() { vscode.postMessage({ type: 'copyCode', code: codeText }); };
-        var insBtn = document.createElement('button');
-        insBtn.className = 'code-btn';
-        insBtn.textContent = '↙ Insert';
-        insBtn.onclick = function() { vscode.postMessage({ type: 'insertCode', code: codeText }); };
-        bar.appendChild(copyBtn);
-        bar.appendChild(insBtn);
-        pre.after(bar);
-      });
-    }, 0);
+    attachCodeButtons(wrap);
   } else {
-    var bub = document.createElement('div');
-    bub.className = 'bubble';
     bub.textContent = (role === 'error' ? '⚠ ' : '') + text;
     wrap.appendChild(bub);
   }
@@ -281,38 +390,171 @@ function addMsg(role, text) {
   msgsEl.scrollTop = msgsEl.scrollHeight;
 }
 
+function attachCodeButtons(wrap) {
+  setTimeout(function() {
+    wrap.querySelectorAll('pre').forEach(function(pre) {
+      var codeText = pre.innerText;
+      var bar = document.createElement('div');
+      bar.className = 'code-actions';
+      var copyBtn = document.createElement('button');
+      copyBtn.className = 'code-btn';
+      copyBtn.textContent = '📋 Copy';
+      copyBtn.onclick = function() { vscode.postMessage({ type: 'copyCode', code: codeText }); };
+      var insBtn = document.createElement('button');
+      insBtn.className = 'code-btn';
+      insBtn.textContent = '↙ Insert';
+      insBtn.onclick = function() { vscode.postMessage({ type: 'insertCode', code: codeText }); };
+      bar.appendChild(copyBtn);
+      bar.appendChild(insBtn);
+      pre.after(bar);
+    });
+  }, 0);
+}
+
+/* ── File change card ── */
+
+function showPendingChange(data) {
+  if (emptyEl.parentNode === msgsEl) msgsEl.removeChild(emptyEl);
+
+  var card = document.createElement('div');
+  card.className = 'file-change';
+  card.id = 'change-' + data.id;
+
+  // Header
+  var header = document.createElement('div');
+  header.className = 'file-change-header';
+  var title = document.createElement('span');
+  title.textContent = (data.isNew ? '✨ New file: ' : '✏️ Edit: ') + data.path;
+  var badge = document.createElement('span');
+  badge.className = 'change-badge';
+  var diff = data.diff || {};
+  var parts = [];
+  if (diff.added)   parts.push('<span class="add-badge">+' + diff.added + '</span>');
+  if (diff.removed) parts.push('<span class="rem-badge">-' + diff.removed + '</span>');
+  badge.innerHTML = parts.join(' ') + ' lines';
+  header.appendChild(title);
+  header.appendChild(badge);
+
+  // Diff preview
+  var preview = document.createElement('div');
+  preview.className = 'diff-preview';
+  var snippet = (diff.snippet || []).slice(0, 10);
+  snippet.forEach(function(line) {
+    var el = document.createElement('div');
+    el.className = 'diff-line diff-' + line.type;
+    el.textContent = (line.type === 'add' ? '+ ' : '  ') + line.text;
+    preview.appendChild(el);
+  });
+  if (!snippet.length) {
+    preview.textContent = '(new file)';
+    preview.style.opacity = '.5';
+  }
+
+  // Actions
+  var actions = document.createElement('div');
+  actions.className = 'file-change-actions';
+  var acceptBtn = document.createElement('button');
+  acceptBtn.className = 'btn-accept';
+  acceptBtn.textContent = '✓ Accept';
+  acceptBtn.onclick = function() { vscode.postMessage({ type: 'acceptChange', id: data.id }); };
+  var rejectBtn = document.createElement('button');
+  rejectBtn.className = 'btn-reject';
+  rejectBtn.textContent = '✕ Reject';
+  rejectBtn.onclick = function() { vscode.postMessage({ type: 'rejectChange', id: data.id }); };
+  actions.appendChild(acceptBtn);
+  actions.appendChild(rejectBtn);
+
+  card.appendChild(header);
+  card.appendChild(preview);
+  card.appendChild(actions);
+  msgsEl.appendChild(card);
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+
+function resolveChange(id, accepted) {
+  var card = document.getElementById('change-' + id);
+  if (!card) return;
+  // Remove action buttons, show result
+  var actions = card.querySelector('.file-change-actions');
+  if (actions) actions.remove();
+  var resolved = document.createElement('div');
+  resolved.className = 'change-resolved ' + (accepted ? 'accepted' : 'rejected');
+  resolved.textContent = accepted ? '✓ Accepted — file written' : '✕ Rejected — no changes made';
+  card.appendChild(resolved);
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+
+/* ── Markdown renderer ── */
+
 function escHtml(s) {
   return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
 function renderMd(md) {
-  // Code blocks
   md = md.replace(/```[\w]*\n?([\s\S]*?)```/g, function(_, c) {
     return '<pre><code>' + escHtml(c.trim()) + '</code></pre>';
   });
-  // Inline code
   md = md.replace(/`([^`]+)`/g, function(_, c) { return '<code>' + escHtml(c) + '</code>'; });
-  // Bold
   md = md.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-  // Italic
   md = md.replace(/\*(.+?)\*/g, '<em>$1</em>');
-  // Headers
   md = md.replace(/^#{1,3} (.+)$/gm, '<strong>$1</strong>');
-  // Paragraphs
   var parts = md.split(/\n\n+/);
   return parts.map(function(p) { return '<p>' + p.replace(/\n/g, '<br>') + '</p>'; }).join('');
 }
 
-var streamBubble = null;  // current streaming bot bubble element
-var streamBuffer = '';    // accumulated raw text for markdown re-render
+/* ── Message handler ── */
+
+var TOOL_ICONS = {
+  read_file:   '📄',
+  list_files:  '📁',
+  search_code: '🔍',
+  write_file:  '✏️',
+  edit_file:   '✏️',
+};
 
 window.addEventListener('message', function(event) {
   var data = event.data;
 
-  if (data.type === 'streamStart') {
-    // Replace thinking dots with an empty bot bubble ready to receive chunks
+  if (data.type === 'agentStart') {
+    // setBusy was already called from send(), just ensure agent log init
+    agentLogEl = null;
+    agentStepEl = null;
+
+  } else if (data.type === 'agentThinking') {
+    setAgentStep('thinking', '🧠 Thinking…');
+
+  } else if (data.type === 'toolExec') {
+    var icon  = TOOL_ICONS[data.name] || '⚙️';
+    var label = data.name.replace(/_/g, ' ');
+    var target = data.args && (data.args.path || data.args.query || '');
+    setAgentStep('running', icon + ' ' + label + (target ? ': ' + target : '') + '…');
+
+  } else if (data.type === 'toolDone') {
+    var icon = data.error ? '⚠' : '✓';
+    finalizeStep(data.error ? 'error' : 'done', icon + ' ' + data.summary);
+
+  } else if (data.type === 'pendingChange') {
+    // Pause the "thinking" step — user interaction needed
+    if (agentStepEl) {
+      agentStepEl.textContent = '⏳ Waiting for approval…';
+      agentStepEl = null;
+    }
+    showPendingChange(data);
+
+  } else if (data.type === 'changeDecision') {
+    resolveChange(data.id, data.accepted);
+
+  } else if (data.type === 'hasChanges') {
+    revertBtn.style.display = '';
+
+  } else if (data.type === 'allReverted') {
+    revertBtn.style.display = 'none';
+    addMsg('bot', '↩ All session changes reverted.');
+
+  } else if (data.type === 'streamStart') {
     if (emptyEl.parentNode === msgsEl) msgsEl.removeChild(emptyEl);
     if (thinkEl) { thinkEl.remove(); thinkEl = null; }
+    agentLogEl  = null; agentStepEl = null;
     streamBuffer = '';
     var wrap = document.createElement('div');
     wrap.className = 'msg msg-bot';
@@ -333,37 +575,18 @@ window.addEventListener('message', function(event) {
     dotEl.className = 'ok';
     txtEl.textContent = 'Connected ✓';
     if (streamBubble) {
-      // Add copy/insert buttons under each code block
-      var wrap = streamBubble.parentNode;
-      setTimeout(function() {
-        wrap.querySelectorAll('pre').forEach(function(pre) {
-          var codeText = pre.innerText;
-          var bar = document.createElement('div');
-          bar.className = 'code-actions';
-          var copyBtn = document.createElement('button');
-          copyBtn.className = 'code-btn';
-          copyBtn.textContent = '📋 Copy';
-          copyBtn.onclick = function() { vscode.postMessage({ type: 'copyCode', code: codeText }); };
-          var insBtn = document.createElement('button');
-          insBtn.className = 'code-btn';
-          insBtn.textContent = '↙ Insert';
-          insBtn.onclick = function() { vscode.postMessage({ type: 'insertCode', code: codeText }); };
-          bar.appendChild(copyBtn);
-          bar.appendChild(insBtn);
-          pre.after(bar);
-        });
-      }, 0);
+      attachCodeButtons(streamBubble.parentNode);
       streamBubble = null;
       streamBuffer = '';
     }
 
   } else if (data.type === 'error') {
     setBusy(false);
-    streamBubble = null;
-    streamBuffer = '';
+    agentLogEl = null; agentStepEl = null;
+    streamBubble = null; streamBuffer = '';
     addMsg('error', data.text);
     dotEl.className = 'fail';
-    txtEl.textContent = 'Error — see message above';
+    txtEl.textContent = 'Error';
 
   } else if (data.type === 'testResult') {
     dotEl.className = data.status;
@@ -374,8 +597,8 @@ window.addEventListener('message', function(event) {
     inputEl.focus();
 
   } else if (data.type === 'cleared') {
-    streamBubble = null;
-    streamBuffer = '';
+    streamBubble = null; streamBuffer = '';
+    agentLogEl = null; agentStepEl = null;
     msgsEl.innerHTML = '';
     msgsEl.appendChild(emptyEl);
   }

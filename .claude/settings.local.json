@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Get-ChildItem -Path \"C:\\\\Users\\\\Kanwar Jahanzaib\\\\Downloads\\\\LOCAL LLM\" -Recurse -Force | Select-Object FullName | Sort-Object FullName | ForEach-Object { $_.FullName })",
+      "Bash(npx @vscode/vsce package --no-dependencies)",
+      "Bash(code *)",
+      "Bash(Copy-Item *)",
+      "PowerShell(Copy-Item *)",
+      "Bash(npx @vscode/vsce package --no-dependencies --allow-missing-repository)"
+    ]
+  }
+}
